@@ -375,8 +375,8 @@ const SITE = {
   ip: "mc.rua.by",
   version: "26.2",
   hero: "",   // 首页背景图，没有就填 ""
-  status: true,                  // 是否联网查询在线人数
-  premium: false,                 // 正版验证服？false = 离线服（影响 UUID 提示）
+  status: false,                  // 是否联网查询在线人数
+  premium: true,                 // 正版验证服？false = 离线服（影响 UUID 提示）
 
   /* ★ 新增：白名单区域后方跳转按钮配置（修改这里即可） */
   whitelistExtraButton: {
@@ -543,16 +543,34 @@ const GALLERY = [
    ⑤  文件
    ══════════════════════════════════════════════════════════════ */
 const FILES = [
+  {
+    name: "服务器资源包", file: "assets/file/server.zip", tag: "server",
+    desc: "server resources.", author: "master", size: "368 KB",
+    dim: "-", blocks: "-", mc: "1.20.1+", date: "2026-12-4"
+  },
   { name:"(test) test.txt", file:"assets/file/test.txt", tag:"test",
     desc:"(test)", author:"master", size:"7.8 MB",
-    dim:"-", blocks:"-", mc:"26.2", date:"2026-11-20" }
+    dim:"-", blocks:"-", mc:"26.2", date:"2026-11-20" 
+  },
+  {
+    name:"更多音符盒", file:"assets/file/morenote_sounds.zip", tag:"music",
+    desc:"add more note block sounds.", author:"master", size:"368 KB",
+    dim:"-", blocks:"-", mc:"1.20.1+", date:"2026-12-3"
+  },
+  {
+    name: "更多音符盒(底部方块材质包)", file: "assets/file/morenote_labels.zip", tag: "music",
+    desc: "add more note block sounds.", author: "master", size: "84 KB",
+    dim: "-", blocks: "-", mc: "1.20.1+", date: "2026-12-3"
+  }
 ];
 
 /* ══════════════════════════════════════════════════════════════
    ⑥  特色卡片
    ══════════════════════════════════════════════════════════════ */
 const FEATURES = [
-  { icon:"🤝", title:"友好社区", desc:"无氪金无特权，新人有指导与起步物资。" }
+  { icon:"🤝", title:"友好社区", desc:"无氪金无特权，新人有指导与起步物资。" },
+  { icon:"❤️", title:"随缘养老", desc:"不强制在线，随时上线随时玩。" },
+  { icon:"👍", title:"玩法自由", desc:"尽情发挥想象力吧！" },
 ];
 
 /* ══════════════════════════════════════════════════════════════

@@ -62,6 +62,8 @@ h1 em{font-style:normal;color:var(--accent)}
 .btn.primary:hover{box-shadow:0 8px 26px rgba(126,231,135,.22)}
 .btn.sm{padding:9px 16px;font-size:13.5px}
 .ip{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.tip{font-size:12.5px;color:#6d757b;margin-top:16px;max-width:620px;line-height:1.7}
+.tip code{color:var(--txt);font-size:.92em}
 .stats{display:flex;flex-wrap:wrap;gap:44px;margin-top:60px;padding-top:32px;border-top:1px solid var(--line)}
 .stats b{display:block;font-size:26px;font-weight:700}
 .stats span{font-size:13px;color:var(--muted)}
@@ -259,8 +261,13 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-s
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
         <span id="copyIpText"></span>
       </button>
+      <button class="btn" id="copyIp2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        <span id="copyIp2Text"></span>
+      </button>
       <a class="btn" id="heroBtn2"></a>
     </div>
+    <p class="tip" id="vpnTip"></p>
     <div class="stats" id="stats"></div>
   </div>
 </section>
@@ -373,10 +380,12 @@ footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-s
 const SITE = {
   name: "Crafter",
   ip: "mccity.cc.cd",
+  ip2: "26.114.96.112:12746",    // ★ Radmin VPN 内网地址（留空 "" 则隐藏该按钮）
   version: "26.2",
   hero: "",   // 首页背景图，没有就填 ""
   status: true,                  // 是否联网查询在线人数
   premium: true,                 // 正版验证服？false = 离线服（影响 UUID 提示）
+  statusJson: "", // ★ 自建状态文件（服务器本机生成）；没搭就设成 ""
 
   /* ★ 新增：白名单区域后方跳转按钮配置（修改这里即可） */
   whitelistExtraButton: {
@@ -389,7 +398,7 @@ const SITE = {
 
 /* ══════════════════════════════════════════════════════════════
    ②  全站文案 —— 页面上每一个字都在这里
-   变量：{name} {ip} {version} {year} {imgCount} {fileCount}
+   变量：{name} {ip} {ip2} {version} {year} {imgCount} {fileCount}
    ══════════════════════════════════════════════════════════════ */
 const TEXT = {
   meta:{ title:"{name} · Minecraft 服务器", desc:"{name} Minecraft 服务器官网 · 图片展示 · 投影下载 · 白名单申请" },
@@ -412,9 +421,12 @@ const TEXT = {
     accentLines:[1],                      // 第几行标绿（从 1 开始）
     slogan:"自由、养老、生电、建筑、摄影",
     copyBtn:"复制 IP：{ip}",
+    copyBtn2:"复制内网 IP：{ip2}",        // ★ 新增
+    vpnTip:"公网地址 <code>{ip}</code> 仅支持 IPv6 网络；没有 IPv6 的玩家请先加入 Radmin VPN 网络，再用内网地址 <code>{ip2}</code> 进服。", // ★ 新增
     btn2:{text:"申请白名单 →", href:"#whitelist"},
     badge:{ loading:"正在查询服务器状态…", online:"服务器在线 · {online}/{max} 人",
-            offline:"服务器当前离线", fallback:"版本 {version} · 欢迎加入" },
+            offline:"服务器当前离线", fallback:"版本 {version} · 欢迎加入",
+            unknown:"状态未知 · 查询接口无法连通", local:"内网联机模式 · 加入 Radmin 网络后进服" },  // ★ 新增 unknown / local
     stats:[
       {value:"{version}",   label:"游戏版本"},
       {value:"{imgCount}",  label:"展示图片"},
@@ -485,7 +497,7 @@ const TEXT = {
     steps:[
       "准备对应版本的 Minecraft 客户端（当前 {version}）。",
       "通过上方表单生成申请内容，发送给管理组等待审核。",
-      '审核通过后：多人游戏 → 添加服务器 → 粘贴 IP：<span class="ip">{ip}</span>'
+      '审核通过后：多人游戏 → 添加服务器 → 粘贴 IP：<span class="ip">{ip}</span>（IPv4 玩家加入 Radmin 网络后用 <span class="ip">{ip2}</span>）'
     ]
   },
 
@@ -628,7 +640,7 @@ const PUNISH = [
    ══════════════════════════════════════════════════════════════ */
 const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function vars(){ return {name:SITE.name, ip:SITE.ip, version:SITE.version,
+function vars(){ return {name:SITE.name, ip:SITE.ip, ip2:SITE.ip2||"", version:SITE.version,
   year:new Date().getFullYear(), imgCount:GALLERY.length, fileCount:FILES.length}; }
 function t(str, extra={}){ const v={...vars(),...extra};
   return String(str??"").replace(/\{(\w+)\}/g,(m,k)=> k in v ? v[k] : m); }
@@ -657,6 +669,18 @@ $("#stats").innerHTML = TEXT.hero.stats.map(s=>`<div><b>${t(s.value)}</b><span>$
 set("#statusText",TEXT.hero.badge.loading);
 if(SITE.hero) $("#heroBg").style.backgroundImage=`url("${SITE.hero}")`;
 $("#copyIp").onclick = async ()=> toast(await copy(SITE.ip) ? t(TEXT.toast.ipCopied) : t(TEXT.toast.copyFail));
+
+/* --- 内网（Radmin VPN）地址按钮 --- */
+const copyIp2Btn = $("#copyIp2");
+if(SITE.ip2 && copyIp2Btn){
+  set("#copyIp2Text",TEXT.hero.copyBtn2);
+  copyIp2Btn.onclick = async ()=> toast(await copy(SITE.ip2)
+    ? t(TEXT.toast.ipCopied,{ip:SITE.ip2}) : t(TEXT.toast.copyFail));
+  set("#vpnTip",TEXT.hero.vpnTip);
+}else if(copyIp2Btn){
+  copyIp2Btn.style.display = "none";
+  const tipEl = $("#vpnTip"); if(tipEl) tipEl.style.display = "none";
+}
 
 /* --- 画廊 --- */
 set("#gLabel",TEXT.gallery.label); set("#gTitle",TEXT.gallery.title); set("#gDesc",TEXT.gallery.desc);
@@ -997,47 +1021,52 @@ const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting)
   {rootMargin:"-45% 0px -50% 0px"});
 document.querySelectorAll("section[id]").forEach(s=>spy.observe(s));
 
-/* --- 在线状态 --- */
+/* --- 在线状态 ---
+   ① 优先读自建 status.json（服务器本机生成，唯一可靠来源）
+   ② 没有则走公共接口；纯 IPv6 服务器公共接口查不到，所以失败显示“未知”而不是“离线”
+   ③ 配了内网地址（Radmin）时，公网不可达是常态，直接标“内网联机模式”            */
 const BADGE = TEXT.hero.badge;
-function setBadge(kind, text) {
-  $("#statusDot").className = "dot" + (kind === "on" ? " on" : kind === "off" ? " off" : "");
+function setBadge(kind, text){
+  $("#statusDot").className = "dot" + (kind==="on" ? " on" : kind==="off" ? " off" : "");
   $("#statusText").textContent = text;
 }
-async function getJson(url, ms) {
+async function getJson(url, ms){
   const c = new AbortController();
-  const timer = setTimeout(() => c.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: c.signal, cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
+  const timer = setTimeout(()=>c.abort(), ms);
+  try{
+    const r = await fetch(url, {signal:c.signal, cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP " + r.status);
     return await r.json();
   } finally { clearTimeout(timer); }
 }
-function showOnline(d) {
-  setBadge("on", t(BADGE.online, { online: d.players?.online ?? 0, max: d.players?.max || "?" }));
+function showOnline(d){
+  setBadge("on", t(BADGE.online, {online: d.players?.online ?? 0, max: d.players?.max || "?"}));
 }
-if (!SITE.status) {
-  setBadge("", t(BADGE.fallback));
-} else {
-  (async () => {
-    /* ① 自建 status.json（服务器本机生成，不受 IPv6 / 网络影响） */
-    if (SITE.statusJson) {
-      try {
-        const d = await getJson(SITE.statusJson + "?v=" + Date.now(), 6000);
-        if (d && typeof d.online === "boolean") {
-          return d.online ? showOnline(d) : setBadge("off", t(BADGE.offline));
-        }
-      } catch (_) { /* 没有这个文件就继续降级 */ }
-    }
-    /* ② 公共接口：纯 IPv6 服务器通常查不到，失败不等于离线 */
-    try {
-      const d = await getJson("https://api.mcsrvstat.us/3/" + encodeURIComponent(SITE.ip), 8000);
-      if (d && d.online === true) return showOnline(d);
-      setBadge("", t(BADGE.unknown));
-    } catch (_) {
-      setBadge("", t(BADGE.unknown));
-    }
-  })();
-}
+(async () => {
+  if(!SITE.status){ setBadge("", t(BADGE.fallback)); return; }
+
+  /* ① 自建状态文件 */
+  if(SITE.statusJson){
+    try{
+      const d = await getJson(SITE.statusJson + "?v=" + Date.now(), 6000);
+      if(d && typeof d.online === "boolean"){
+        return d.online ? showOnline(d) : setBadge("off", t(BADGE.offline));
+      }
+    }catch(_){ /* 没有这个文件，继续降级 */ }
+  }
+
+  /* ② 内网联机模式：公网不可达，查了也是白查 */
+  if(SITE.ip2){ setBadge("", t(BADGE.local)); return; }
+
+  /* ③ 公共接口 */
+  try{
+    const d = await getJson("https://api.mcsrvstat.us/3/" + encodeURIComponent(SITE.ip), 8000);
+    if(d && d.online === true) return showOnline(d);
+    setBadge("", t(BADGE.unknown));
+  }catch(_){
+    setBadge("", t(BADGE.unknown));
+  }
+})();
 </script>
 </body>
 </html>

@@ -998,15 +998,46 @@ const spy=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting)
 document.querySelectorAll("section[id]").forEach(s=>spy.observe(s));
 
 /* --- 在线状态 --- */
-if(SITE.status){
-  fetch("https://api.mcsrvstat.us/3/"+encodeURIComponent(SITE.ip))
-    .then(r=>r.json()).then(d=>{
-      $("#statusDot").className="dot "+(d.online?"on":"off");
-      $("#statusText").textContent = d.online
-        ? t(TEXT.hero.badge.online,{online:d.players?.online??0,max:d.players?.max??"?"})
-        : t(TEXT.hero.badge.offline);
-    }).catch(()=>{ $("#statusText").textContent=t(TEXT.hero.badge.fallback); });
-}else{ $("#statusText").textContent=t(TEXT.hero.badge.fallback); }
+const BADGE = TEXT.hero.badge;
+function setBadge(kind, text) {
+  $("#statusDot").className = "dot" + (kind === "on" ? " on" : kind === "off" ? " off" : "");
+  $("#statusText").textContent = text;
+}
+async function getJson(url, ms) {
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: c.signal, cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+function showOnline(d) {
+  setBadge("on", t(BADGE.online, { online: d.players?.online ?? 0, max: d.players?.max || "?" }));
+}
+if (!SITE.status) {
+  setBadge("", t(BADGE.fallback));
+} else {
+  (async () => {
+    /* ① 自建 status.json（服务器本机生成，不受 IPv6 / 网络影响） */
+    if (SITE.statusJson) {
+      try {
+        const d = await getJson(SITE.statusJson + "?v=" + Date.now(), 6000);
+        if (d && typeof d.online === "boolean") {
+          return d.online ? showOnline(d) : setBadge("off", t(BADGE.offline));
+        }
+      } catch (_) { /* 没有这个文件就继续降级 */ }
+    }
+    /* ② 公共接口：纯 IPv6 服务器通常查不到，失败不等于离线 */
+    try {
+      const d = await getJson("https://api.mcsrvstat.us/3/" + encodeURIComponent(SITE.ip), 8000);
+      if (d && d.online === true) return showOnline(d);
+      setBadge("", t(BADGE.unknown));
+    } catch (_) {
+      setBadge("", t(BADGE.unknown));
+    }
+  })();
+}
 </script>
 </body>
 </html>
